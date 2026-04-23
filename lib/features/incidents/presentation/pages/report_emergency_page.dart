@@ -73,7 +73,7 @@ class _ReportEmergencyPageState extends ConsumerState<ReportEmergencyPage> {
 
   Future<void> _pickImage(ImageSource source) async {
     final picker = ImagePicker();
-    final pickedFile = await picker.pickImage(imageSource: source, imageQuality: 70);
+    final pickedFile = await picker.pickImage(source: source, imageQuality: 70);
     if (pickedFile != null) {
       setState(() => _images.add(File(pickedFile.path)));
     }
@@ -125,7 +125,7 @@ class _ReportEmergencyPageState extends ConsumerState<ReportEmergencyPage> {
 
   @override
   Widget build(BuildContext context) {
-    final vehicleState = ref.watch(vehicleProvider);
+    final vehicleState = ref.watch(vehicleStateProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -142,7 +142,7 @@ class _ReportEmergencyPageState extends ConsumerState<ReportEmergencyPage> {
             DropdownButtonFormField<int>(
               value: _selectedVehicleId,
               hint: const Text('Elige un vehículo'),
-              items: vehicleState.vehicles.map((v) => DropdownMenuItem(
+              items: vehicleState.cars.map((v) => DropdownMenuItem(
                 value: v.id,
                 child: Text('${v.brand} ${v.model} (${v.licensePlate})'),
               )).toList(),
