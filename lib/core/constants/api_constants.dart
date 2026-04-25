@@ -1,7 +1,7 @@
 class ApiConstants {
-  // TODO: Cambia esta IP por la IP local de tu laptop (ej: 192.168.1.15) 
-  // para que tu celular físico pueda conectarse al backend.
-  static const String baseUrl = 'http://192.168.1.2:8000'; 
+  // URL del backend desplegado en Railway (producción).
+  // Antes: IP local usada para pruebas en red local.
+  static const String baseUrl = 'https://backend-production-a940.up.railway.app';
   
   static const String login = '/api/v1/auth/login';
   static const String register = '/api/v1/auth/register';

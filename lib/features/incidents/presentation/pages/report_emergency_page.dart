@@ -1,8 +1,8 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:movil_app/core/providers/api_providers.dart';
 import 'package:movil_app/core/services/location_service.dart';
 import 'package:movil_app/features/vehicles/providers/vehicle_provider.dart';
@@ -21,7 +21,8 @@ class _ReportEmergencyPageState extends ConsumerState<ReportEmergencyPage> {
   final _addressController = TextEditingController();
   
   int? _selectedVehicleId;
-  LatLng? _selectedLocation;
+  double? _lat;
+  double? _lng;
   final List<File> _images = [];
   NearbyWorkshop? _selectedWorkshop;
   List<NearbyWorkshop> _nearbyWorkshops = [];
@@ -39,8 +40,12 @@ class _ReportEmergencyPageState extends ConsumerState<ReportEmergencyPage> {
   Future<void> _initLocation() async {
     try {
       final pos = await LocationService.getCurrentPosition();
+      final address = await LocationService.getAddressFromLatLng(pos.latitude, pos.longitude);
+      
       setState(() {
-        _selectedLocation = LatLng(pos.latitude, pos.longitude);
+        _lat = pos.latitude;
+        _lng = pos.longitude;
+        _addressController.text = address;
         _isLoadingLocation = false;
       });
       _loadNearbyWorkshops();
@@ -55,14 +60,11 @@ class _ReportEmergencyPageState extends ConsumerState<ReportEmergencyPage> {
   }
 
   Future<void> _loadNearbyWorkshops() async {
-    if (_selectedLocation == null) return;
+    if (_lat == null || _lng == null) return;
     setState(() => _isLoadingWorkshops = true);
     try {
       final repo = ref.read(workshopRepositoryProvider);
-      final workshops = await repo.getNearbyWorkshops(
-        _selectedLocation!.latitude,
-        _selectedLocation!.longitude,
-      );
+      final workshops = await repo.getNearbyWorkshops(_lat!, _lng!);
       setState(() => _nearbyWorkshops = workshops);
     } catch (e) {
       debugPrint('Error cargando talleres: $e');
@@ -80,7 +82,7 @@ class _ReportEmergencyPageState extends ConsumerState<ReportEmergencyPage> {
   }
 
   Future<void> _submitReport() async {
-    if (_selectedVehicleId == null || _selectedLocation == null) {
+    if (_selectedVehicleId == null || _lat == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Por favor completa los campos obligatorios.')),
       );
@@ -92,8 +94,8 @@ class _ReportEmergencyPageState extends ConsumerState<ReportEmergencyPage> {
       final repo = ref.read(incidentRepositoryProvider);
       final incident = await repo.reportIncident(
         carId: _selectedVehicleId!,
-        lat: _selectedLocation!.latitude,
-        lng: _selectedLocation!.longitude,
+        lat: _lat!,
+        lng: _lng!,
         description: _descriptionController.text,
         addressReference: _addressController.text,
         workshopId: _selectedWorkshop?.workshop.id,
@@ -128,15 +130,15 @@ class _ReportEmergencyPageState extends ConsumerState<ReportEmergencyPage> {
     final vehicleState = ref.watch(vehicleStateProvider);
 
     return Scaffold(
+      resizeToAvoidBottomInset: true, // Evita el overflow con el teclado
       appBar: AppBar(
         title: const Text('Reportar Emergencia 🚨'),
         backgroundColor: Colors.red,
         foregroundColor: Colors.white,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
           children: [
             _buildSectionTitle('1. Selecciona tu Vehículo *'),
             DropdownButtonFormField<int>(
@@ -179,12 +181,17 @@ class _ReportEmergencyPageState extends ConsumerState<ReportEmergencyPage> {
               height: 50,
               child: ElevatedButton(
                 onPressed: _isSubmitting ? null : _submitReport,
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.red, 
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
                 child: _isSubmitting 
                   ? const CircularProgressIndicator(color: Colors.white)
-                  : const Text('ENVIAR REPORTE DE AUXILIO', style: TextStyle(fontWeight: FontWeight.bold)),
+                  : const Text('ENVIAR REPORTE DE AUXILIO', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
               ),
             ),
+            const SizedBox(height: 40), // Espacio extra al final
           ],
         ),
       ),
@@ -199,42 +206,39 @@ class _ReportEmergencyPageState extends ConsumerState<ReportEmergencyPage> {
   }
 
   Widget _buildLocationPreview() {
-    return Container(
-      height: 180,
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: Colors.grey.shade200,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.grey.shade400),
-      ),
-      child: _isLoadingLocation 
-        ? const Center(child: CircularProgressIndicator())
-        : Stack(
-            children: [
-              if (_selectedLocation != null)
-                GoogleMap(
-                  initialCameraPosition: CameraPosition(target: _selectedLocation!, zoom: 15),
-                  markers: {Marker(markerId: const MarkerId('me'), position: _selectedLocation!)},
-                  liteModeEnabled: true, // Optimizado para previsualización
-                  onTap: (_) => _openMapPicker(),
-                ),
-              Positioned(
-                bottom: 10,
-                right: 10,
-                child: FloatingActionButton.small(
-                  onPressed: _openMapPicker,
-                  backgroundColor: Colors.white,
-                  child: const Icon(Icons.edit_location_alt, color: Colors.blue),
-                ),
-              ),
-            ],
+    return Column(
+      children: [
+        TextField(
+          controller: _addressController,
+          readOnly: false, // Permitir edición manual por si acaso
+          decoration: InputDecoration(
+            labelText: 'Ubicación del Incidente',
+            hintText: _isLoadingLocation ? 'Detectando...' : 'Escribe o verifica la dirección',
+            border: const OutlineInputBorder(),
+            prefixIcon: const Icon(Icons.location_on, color: Colors.red),
+            suffixIcon: _lat != null ? IconButton(
+              icon: const Icon(Icons.map, color: Colors.blue),
+              tooltip: 'Ver en Google Maps',
+              onPressed: _openExternalMap,
+            ) : null,
           ),
+        ),
+        if (_isLoadingLocation)
+          const LinearProgressIndicator(minHeight: 2),
+      ],
     );
   }
 
+  Future<void> _openExternalMap() async {
+    if (_lat == null || _lng == null) return;
+    final url = 'https://www.google.com/maps/search/?api=1&query=$_lat,$_lng';
+    if (await canLaunchUrl(Uri.parse(url))) {
+      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    }
+  }
+
   void _openMapPicker() {
-    // Implementar navegación a MapPicker si se requiere ajuste manual fino
-    // Por ahora simplificamos a la detección automática.
+    // Ya no es necesario el picker interno complejo
   }
 
   Widget _buildImagePicker() {
