@@ -40,15 +40,26 @@ class _ReportEmergencyPageState extends ConsumerState<ReportEmergencyPage> {
   Future<void> _initLocation() async {
     try {
       final pos = await LocationService.getCurrentPosition();
+      
+      // Actualizar coordenadas inmediatamente para que el usuario vea progreso
+      if (mounted) {
+        setState(() {
+          _lat = pos.latitude;
+          _lng = pos.longitude;
+          _addressController.text = "Detectando dirección exacta...";
+        });
+        _loadNearbyWorkshops(); // Podemos empezar a cargar talleres con las coordenadas
+      }
+
+      // Reverse geocoding (nominatim) suele tardar un poco más
       final address = await LocationService.getAddressFromLatLng(pos.latitude, pos.longitude);
       
-      setState(() {
-        _lat = pos.latitude;
-        _lng = pos.longitude;
-        _addressController.text = address;
-        _isLoadingLocation = false;
-      });
-      _loadNearbyWorkshops();
+      if (mounted) {
+        setState(() {
+          _addressController.text = address;
+          _isLoadingLocation = false;
+        });
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

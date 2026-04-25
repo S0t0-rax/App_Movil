@@ -25,7 +25,17 @@ class LocationService {
       return Future.error('Permisos de ubicación denegados permanentemente.');
     }
 
-    return await Geolocator.getCurrentPosition();
+    try {
+      return await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.high, // Mucho más rápido que 'best'
+        timeLimit: const Duration(seconds: 8),
+      );
+    } catch (e) {
+      // Si falla por tiempo o error, intentamos la última conocida
+      final lastKnown = await Geolocator.getLastKnownPosition();
+      if (lastKnown != null) return lastKnown;
+      rethrow;
+    }
   }
 
   static Future<String> getAddressFromLatLng(double lat, double lng) async {
