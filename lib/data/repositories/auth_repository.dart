@@ -63,6 +63,7 @@ class AuthRepository {
   Future<UserModel> updateProfile({
     String? fullName,
     String? phone,
+    String? email,
   }) async {
     try {
       final response = await _apiClient.dio.put(
@@ -70,9 +71,24 @@ class AuthRepository {
         data: {
           if (fullName != null) 'full_name': fullName,
           if (phone != null) 'phone': phone,
+          if (email != null) 'email': email,
         },
       );
       return UserModel.fromJson(response.data);
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  Future<void> changePassword(String currentPassword, String newPassword) async {
+    try {
+      await _apiClient.dio.put(
+        '/api/v1/auth/change-password',
+        data: {
+          'current_password': currentPassword,
+          'new_password': newPassword,
+        },
+      );
     } catch (e) {
       rethrow;
     }

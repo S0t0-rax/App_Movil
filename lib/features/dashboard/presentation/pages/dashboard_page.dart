@@ -5,6 +5,7 @@ import 'package:movil_app/features/auth/providers/auth_provider.dart';
 import 'package:movil_app/features/profile/presentation/widgets/profile_tab.dart';
 import 'package:movil_app/features/vehicles/presentation/widgets/vehicles_tab.dart';
 import 'package:movil_app/features/incidents/presentation/widgets/incidents_tab.dart';
+import 'package:movil_app/features/incidents/presentation/widgets/history_tab.dart';
 
 
 class DashboardPage extends ConsumerWidget {
@@ -56,7 +57,7 @@ class DashboardPage extends ConsumerWidget {
             ProfileTab(),
             VehiclesTab(),
             IncidentsTab(),
-            Center(child: Text('Próximamente: Historial de Servicios 📋')),
+            HistoryTab(),
           ],
         ),
 

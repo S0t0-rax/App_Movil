@@ -54,16 +54,29 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
-  Future<void> updateProfile({String? fullName, String? phone}) async {
+  Future<void> updateProfile({String? fullName, String? phone, String? email}) async {
     state = state.copyWith(isLoading: true, error: null);
     try {
       final updatedUser = await ref.read(authRepositoryProvider).updateProfile(
             fullName: fullName,
             phone: phone,
+            email: email,
           );
       state = state.copyWith(user: updatedUser, isLoading: false);
     } catch (e) {
-      state = state.copyWith(isLoading: false, error: 'Error al actualizar perfil: ${e.toString()}');
+      state = state.copyWith(isLoading: false, error: e.toString());
+    }
+  }
+
+  Future<bool> changePassword(String currentPassword, String newPassword) async {
+    state = state.copyWith(isLoading: true, error: null);
+    try {
+      await ref.read(authRepositoryProvider).changePassword(currentPassword, newPassword);
+      state = state.copyWith(isLoading: false);
+      return true;
+    } catch (e) {
+      state = state.copyWith(isLoading: false, error: e.toString());
+      return false;
     }
   }
 

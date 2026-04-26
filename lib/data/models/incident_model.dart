@@ -9,6 +9,9 @@ class IncidentModel {
   final String? workshopName;
   final String? mechanicName;
   final String? arrivalStatus;
+  final DateTime? scheduledAt;
+  final DateTime? startedAt;
+  final DateTime? finishedAt;
 
   IncidentModel({
     required this.id,
@@ -21,6 +24,9 @@ class IncidentModel {
     this.workshopName,
     this.mechanicName,
     this.arrivalStatus,
+    this.scheduledAt,
+    this.startedAt,
+    this.finishedAt,
   });
 
   factory IncidentModel.fromJson(Map<String, dynamic> json) {
@@ -35,6 +41,9 @@ class IncidentModel {
       workshopName: json['workshop_name'],
       mechanicName: json['mechanic_name'],
       arrivalStatus: json['arrival_status'],
+      scheduledAt: json['scheduled_at'] != null ? DateTime.parse(json['scheduled_at']) : null,
+      startedAt: json['started_at'] != null ? DateTime.parse(json['started_at']) : null,
+      finishedAt: json['finished_at'] != null ? DateTime.parse(json['finished_at']) : null,
     );
   }
 
