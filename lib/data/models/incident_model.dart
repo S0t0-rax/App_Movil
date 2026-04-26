@@ -1,0 +1,62 @@
+class IncidentModel {
+  final int id;
+  final int? serviceOrderId;
+  final String status;
+  final String severityLevel;
+  final DateTime reportedAt;
+  final String? description;
+  final String? addressReference;
+  final String? workshopName;
+  final String? mechanicName;
+  final String? arrivalStatus;
+
+  IncidentModel({
+    required this.id,
+    this.serviceOrderId,
+    required this.status,
+    required this.severityLevel,
+    required this.reportedAt,
+    this.description,
+    this.addressReference,
+    this.workshopName,
+    this.mechanicName,
+    this.arrivalStatus,
+  });
+
+  factory IncidentModel.fromJson(Map<String, dynamic> json) {
+    return IncidentModel(
+      id: json['id'],
+      serviceOrderId: json['service_order_id'],
+      status: json['status'],
+      severityLevel: json['severity_level'],
+      reportedAt: DateTime.parse(json['reported_at']),
+      description: json['description'],
+      addressReference: json['address_reference'],
+      workshopName: json['workshop_name'],
+      mechanicName: json['mechanic_name'],
+      arrivalStatus: json['arrival_status'],
+    );
+  }
+
+  String get statusText {
+    switch (status) {
+      case 'open': return 'Abierto';
+      case 'assigned': return 'Asignado';
+      case 'in_progress': return 'En Reparación';
+      case 'resolved': return 'Resuelto';
+      case 'cancelled': return 'Cancelado';
+      case 'rejected': return 'Rechazado';
+      default: return status;
+    }
+  }
+
+  String get arrivalStatusText {
+    switch (arrivalStatus) {
+      case 'pending': return 'Esperando mecánico...';
+      case 'on_the_way': return 'Mecánico en camino';
+      case 'arrived': return 'Mecánico llegó al lugar';
+      case 'delayed': return 'Mecánico retrasado';
+      default: return 'Buscando mecánico...';
+    }
+  }
+}

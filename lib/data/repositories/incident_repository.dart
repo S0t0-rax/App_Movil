@@ -61,4 +61,29 @@ class IncidentRepository {
       rethrow;
     }
   }
+
+  Future<List<dynamic>> getMechanicTasks() async {
+    try {
+      final response = await _apiClient.dio.get('/api/v1/incidents/mechanic/tasks');
+      return response.data;
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  Future<void> updateServiceOrder(int orderId, Map<String, dynamic> data) async {
+    try {
+      await _apiClient.dio.patch('/api/v1/service-orders/$orderId', data: data);
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  Future<void> updateIncidentStatus(int incidentId, String status) async {
+    try {
+      await _apiClient.dio.patch('/api/v1/incidents/$incidentId', data: {'status': status});
+    } catch (e) {
+      rethrow;
+    }
+  }
 }
