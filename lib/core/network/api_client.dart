@@ -37,6 +37,9 @@ class ApiClient {
         },
         onError: (DioException e, handler) {
           _logger.e('ERROR[${e.response?.statusCode}] => PATH: ${e.requestOptions.path}');
+          if (e.response?.data != null) {
+            _logger.e('RESPONSE BODY: ${e.response?.data}');
+          }
           return handler.next(e);
         },
       ),
