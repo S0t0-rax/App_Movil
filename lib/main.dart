@@ -1,8 +1,20 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:movil_app/features/auth/presentation/pages/login_page.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:movil_app/core/services/notification_service.dart';
+import 'package:movil_app/firebase_options.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  
+  // Inicializar Firebase con las opciones generadas
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    await NotificationService().initialize();
+  } catch (e) {
+    debugPrint("Error inicializando Firebase: $e");
+  }
+
   runApp(
     const ProviderScope(
       child: MyApp(),
