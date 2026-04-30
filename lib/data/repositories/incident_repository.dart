@@ -86,4 +86,12 @@ class IncidentRepository {
       rethrow;
     }
   }
+
+  Future<void> updateIncident(int incidentId, Map<String, dynamic> data) async {
+    try {
+      await _apiClient.dio.patch('/api/v1/incidents/$incidentId', data: data);
+    } catch (e) {
+      rethrow;
+    }
+  }
 }

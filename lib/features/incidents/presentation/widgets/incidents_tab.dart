@@ -3,6 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:movil_app/features/incidents/presentation/pages/report_emergency_page.dart';
 import 'package:movil_app/features/incidents/providers/incident_provider.dart';
 import 'package:movil_app/data/models/incident_model.dart';
+import 'package:movil_app/core/providers/api_providers.dart';
+import 'package:movil_app/data/models/workshop_model.dart';
+import 'package:movil_app/data/repositories/workshop_repository.dart';
+import 'package:movil_app/data/models/workshop_model.dart';
 
 class IncidentsTab extends ConsumerWidget {
   const IncidentsTab({super.key});
@@ -29,20 +33,36 @@ class IncidentsTab extends ConsumerWidget {
                 final active = incidents.where((i) => i.status != 'resolved' && i.status != 'cancelled' && i.status != 'rejected').toList();
                 
                 if (active.isEmpty) {
-                  return const Center(
-                    child: Text(
-                      'No tienes solicitudes activas en este momento.',
-                      style: TextStyle(color: Colors.grey),
+                  return RefreshIndicator(
+                    onRefresh: () async {
+                      ref.invalidate(myIncidentsProvider);
+                    },
+                    child: SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      child: Container(
+                        height: MediaQuery.of(context).size.height * 0.5,
+                        alignment: Alignment.center,
+                        child: const Text(
+                          'No tienes solicitudes activas en este momento.',
+                          style: TextStyle(color: Colors.grey),
+                        ),
+                      ),
                     ),
                   );
                 }
                 
-                return ListView.builder(
-                  itemCount: active.length,
-                  itemBuilder: (context, index) {
-                    final incident = active[index];
-                    return _buildIncidentCard(incident);
+                return RefreshIndicator(
+                  onRefresh: () async {
+                    ref.invalidate(myIncidentsProvider);
                   },
+                  child: ListView.builder(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    itemCount: active.length,
+                    itemBuilder: (context, index) {
+                      final incident = active[index];
+                      return _buildIncidentCard(context, ref, incident);
+                    },
+                  ),
                 );
               },
               loading: () => const Center(child: CircularProgressIndicator()),
@@ -54,7 +74,7 @@ class IncidentsTab extends ConsumerWidget {
     );
   }
 
-  Widget _buildIncidentCard(IncidentModel incident) {
+  Widget _buildIncidentCard(BuildContext context, WidgetRef ref, IncidentModel incident) {
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
       elevation: 2,
@@ -164,6 +184,22 @@ class IncidentsTab extends ConsumerWidget {
                 ],
               ),
             ],
+            if (incident.status == 'open') ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () => _showChangeWorkshopSheet(context, ref, incident),
+                  icon: const Icon(Icons.edit_location_alt, size: 18),
+                  label: const Text('Cambiar Taller Preferencial'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.blue,
+                    side: const BorderSide(color: Colors.blue),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -224,4 +260,117 @@ class IncidentsTab extends ConsumerWidget {
       ),
     );
   }
+
+  void _showChangeWorkshopSheet(BuildContext context, WidgetRef ref, IncidentModel incident) {
+    if (incident.latitude == null || incident.longitude == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No hay ubicación para esta solicitud.')));
+      return;
+    }
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => _ChangeWorkshopSheet(incident: incident),
+    );
+  }
 }
+
+class _ChangeWorkshopSheet extends ConsumerStatefulWidget {
+  final IncidentModel incident;
+  const _ChangeWorkshopSheet({required this.incident});
+
+  @override
+  ConsumerState<_ChangeWorkshopSheet> createState() => _ChangeWorkshopSheetState();
+}
+
+class _ChangeWorkshopSheetState extends ConsumerState<_ChangeWorkshopSheet> {
+  bool _isLoading = true;
+  List<NearbyWorkshop> _workshops = [];
+  bool _isSaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadWorkshops();
+  }
+
+  Future<void> _loadWorkshops() async {
+    try {
+      final repo = ref.read(workshopRepositoryProvider);
+      final workshops = await repo.getNearbyWorkshops(
+        widget.incident.latitude!, 
+        widget.incident.longitude!,
+        radius: 50000 // 50 km para asegurar que salgan todos los talleres de la ciudad
+      );
+      setState(() {
+        _workshops = workshops;
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error al cargar talleres: $e')));
+      }
+      setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _updateWorkshop(int? workshopId) async {
+    setState(() => _isSaving = true);
+    try {
+      final repo = ref.read(incidentRepositoryProvider);
+      await repo.updateIncident(widget.incident.id, {'workshop_id': workshopId ?? -1});
+      if (mounted) {
+        Navigator.pop(context);
+        ref.invalidate(myIncidentsProvider);
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Taller actualizado correctamente')));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error al actualizar taller: $e')));
+        setState(() => _isSaving = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      height: MediaQuery.of(context).size.height * 0.7,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Cambiar Taller Preferencial', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 10),
+          const Text('Selecciona el taller al que deseas enviar esta solicitud.', style: TextStyle(color: Colors.grey)),
+          const SizedBox(height: 20),
+          if (_isLoading)
+            const Expanded(child: Center(child: CircularProgressIndicator()))
+          else
+            Expanded(
+              child: ListView(
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.public, color: Colors.blue),
+                    title: const Text('Cualquiera (Todos pueden ver)'),
+                    subtitle: const Text('Recomendado para atención rápida'),
+                    onTap: _isSaving ? null : () => _updateWorkshop(null),
+                  ),
+                  const Divider(),
+                  ..._workshops.map((w) => ListTile(
+                    leading: const Icon(Icons.build_circle, color: Colors.orange),
+                    title: Text(w.workshop.name),
+                    subtitle: Text('${(w.distanceMeters / 1000).toStringAsFixed(1)} km - ${w.workshop.addressText}'),
+                    onTap: _isSaving ? null : () => _updateWorkshop(w.workshop.id),
+                  )),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+

@@ -21,7 +21,9 @@ class AuthRepository {
       );
 
       final String token = response.data['access_token'];
+      final String refreshToken = response.data['refresh_token'];
       await _storage.write(key: 'jwt_token', value: token);
+      await _storage.write(key: 'refresh_token', value: refreshToken);
 
       return await getProfile();
     } catch (e) {
@@ -83,7 +85,7 @@ class AuthRepository {
   Future<void> changePassword(String currentPassword, String newPassword) async {
     try {
       await _apiClient.dio.put(
-        '/api/v1/auth/change-password',
+        ApiConstants.changePassword,
         data: {
           'current_password': currentPassword,
           'new_password': newPassword,
@@ -95,7 +97,30 @@ class AuthRepository {
   }
 
   Future<void> logout() async {
-
     await _storage.delete(key: 'jwt_token');
+    await _storage.delete(key: 'refresh_token');
+  }
+
+  Future<String?> refreshToken() async {
+    try {
+      final refreshToken = await _storage.read(key: 'refresh_token');
+      if (refreshToken == null) return null;
+
+      final response = await Dio(BaseOptions(baseUrl: ApiConstants.baseUrl)).post(
+        '/api/v1/auth/refresh',
+        data: {'refresh_token': refreshToken},
+      );
+
+      final newToken = response.data['access_token'];
+      final newRefreshToken = response.data['refresh_token'];
+      
+      await _storage.write(key: 'jwt_token', value: newToken);
+      await _storage.write(key: 'refresh_token', value: newRefreshToken);
+      
+      return newToken;
+    } catch (e) {
+      await logout();
+      return null;
+    }
   }
 }

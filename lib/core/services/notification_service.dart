@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:movil_app/core/network/api_client.dart';
+import 'package:movil_app/core/constants/api_constants.dart';
 import 'package:logger/logger.dart';
 
 class NotificationService {
@@ -63,7 +64,7 @@ class NotificationService {
         
         // Enviamos el token al backend
         await _apiClient.dio.put(
-          '/auth/me',
+          ApiConstants.me,
           data: {'fcm_token': token},
         );
         _logger.i('Token FCM actualizado en el servidor correctamente');

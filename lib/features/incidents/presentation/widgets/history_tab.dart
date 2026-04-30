@@ -39,27 +39,43 @@ class HistoryTab extends ConsumerWidget {
                 ).toList();
                 
                 if (history.isEmpty) {
-                  return const Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.history_outlined, size: 64, color: Colors.grey),
-                        SizedBox(height: 16),
-                        Text(
-                          'Aún no tienes servicios en tu historial.',
-                          style: TextStyle(color: Colors.grey),
+                  return RefreshIndicator(
+                    onRefresh: () async {
+                      ref.invalidate(myIncidentsProvider);
+                    },
+                    child: SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      child: Container(
+                        height: MediaQuery.of(context).size.height * 0.5,
+                        alignment: Alignment.center,
+                        child: const Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.history_outlined, size: 64, color: Colors.grey),
+                            SizedBox(height: 16),
+                            Text(
+                              'Aún no tienes servicios en tu historial.',
+                              style: TextStyle(color: Colors.grey),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   );
                 }
                 
-                return ListView.builder(
-                  itemCount: history.length,
-                  itemBuilder: (context, index) {
-                    final incident = history[index];
-                    return _buildHistoryCard(incident);
+                return RefreshIndicator(
+                  onRefresh: () async {
+                    ref.invalidate(myIncidentsProvider);
                   },
+                  child: ListView.builder(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    itemCount: history.length,
+                    itemBuilder: (context, index) {
+                      final incident = history[index];
+                      return _buildHistoryCard(incident);
+                    },
+                  ),
                 );
               },
               loading: () => const Center(child: CircularProgressIndicator()),

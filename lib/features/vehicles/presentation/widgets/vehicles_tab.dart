@@ -77,38 +77,53 @@ class _VehiclesTabState extends ConsumerState<VehiclesTab> {
   }
 
   Widget _buildCarsList(List<CarModel> cars) {
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: cars.length,
-      itemBuilder: (context, index) {
-        final car = cars[index];
-        return _CarCard(
-          car: car,
-          onEdit: () => _showCarForm(car),
-          onDelete: () => _confirmDelete(car),
-        );
+    return RefreshIndicator(
+      onRefresh: () async {
+        await ref.read(vehicleStateProvider.notifier).fetchCars();
       },
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        itemCount: cars.length,
+        itemBuilder: (context, index) {
+          final car = cars[index];
+          return _CarCard(
+            car: car,
+            onEdit: () => _showCarForm(car),
+            onDelete: () => _confirmDelete(car),
+          );
+        },
+      ),
     );
   }
 
   Widget _buildEmptyState() {
-
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.directions_car_outlined, size: 80, color: Colors.grey.shade300),
-          const SizedBox(height: 16),
-          const Text(
-            'No tienes vehículos registrados',
-            style: TextStyle(color: Colors.grey, fontSize: 16),
+    return RefreshIndicator(
+      onRefresh: () async {
+        await ref.read(vehicleStateProvider.notifier).fetchCars();
+      },
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: Container(
+          height: MediaQuery.of(context).size.height * 0.5,
+          alignment: Alignment.center,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.directions_car_outlined, size: 80, color: Colors.grey.shade300),
+              const SizedBox(height: 16),
+              const Text(
+                'No tienes vehículos registrados',
+                style: TextStyle(color: Colors.grey, fontSize: 16),
+              ),
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: () => _showCarForm(),
+                child: const Text('Registrar mi primer coche'),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
-          TextButton(
-            onPressed: () => _showCarForm(),
-            child: const Text('Registrar mi primer coche'),
-          ),
-        ],
+        ),
       ),
     );
   }

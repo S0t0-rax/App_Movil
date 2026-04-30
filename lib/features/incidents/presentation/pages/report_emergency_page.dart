@@ -38,6 +38,12 @@ class _ReportEmergencyPageState extends ConsumerState<ReportEmergencyPage> {
   }
 
   Future<void> _initLocation() async {
+    if (mounted) {
+      setState(() {
+        _isLoadingLocation = true;
+        _addressController.text = "Detectando dirección exacta...";
+      });
+    }
     try {
       final pos = await LocationService.getCurrentPosition();
       
@@ -46,7 +52,6 @@ class _ReportEmergencyPageState extends ConsumerState<ReportEmergencyPage> {
         setState(() {
           _lat = pos.latitude;
           _lng = pos.longitude;
-          _addressController.text = "Detectando dirección exacta...";
         });
         _loadNearbyWorkshops(); // Podemos empezar a cargar talleres con las coordenadas
       }
@@ -62,11 +67,17 @@ class _ReportEmergencyPageState extends ConsumerState<ReportEmergencyPage> {
       }
     } catch (e) {
       if (mounted) {
+        setState(() {
+          _isLoadingLocation = false;
+          _addressController.text = "";
+        });
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error de ubicación: $e')),
+          const SnackBar(
+            content: Text('No pudimos obtener tu ubicación actual. Verifica que el GPS esté activo e intenta "Recalcular", o escribe la dirección manualmente.'),
+            duration: Duration(seconds: 5),
+          ),
         );
       }
-      setState(() => _isLoadingLocation = false);
     }
   }
 
@@ -219,23 +230,44 @@ class _ReportEmergencyPageState extends ConsumerState<ReportEmergencyPage> {
   Widget _buildLocationPreview() {
     return Column(
       children: [
-        TextField(
-          controller: _addressController,
-          readOnly: false, // Permitir edición manual por si acaso
-          decoration: InputDecoration(
-            labelText: 'Ubicación del Incidente',
-            hintText: _isLoadingLocation ? 'Detectando...' : 'Escribe o verifica la dirección',
-            border: const OutlineInputBorder(),
-            prefixIcon: const Icon(Icons.location_on, color: Colors.red),
-            suffixIcon: _lat != null ? IconButton(
-              icon: const Icon(Icons.map, color: Colors.blue),
-              tooltip: 'Ver en Google Maps',
-              onPressed: _openExternalMap,
-            ) : null,
-          ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _addressController,
+                readOnly: false, // Permitir edición manual por si acaso
+                decoration: InputDecoration(
+                  labelText: 'Ubicación del Incidente',
+                  hintText: _isLoadingLocation ? 'Detectando...' : 'Escribe o verifica la dirección',
+                  border: const OutlineInputBorder(),
+                  prefixIcon: const Icon(Icons.location_on, color: Colors.red),
+                  suffixIcon: _lat != null ? IconButton(
+                    icon: const Icon(Icons.map, color: Colors.blue),
+                    tooltip: 'Ver en Google Maps',
+                    onPressed: _openExternalMap,
+                  ) : null,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            SizedBox(
+              height: 56, // Altura estándar del TextField
+              child: ElevatedButton.icon(
+                onPressed: _isLoadingLocation ? null : _initLocation,
+                icon: const Icon(Icons.refresh, size: 20),
+                label: const Text('Recalcular'),
+                style: ElevatedButton.styleFrom(
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                ),
+              ),
+            ),
+          ],
         ),
-        if (_isLoadingLocation)
+        if (_isLoadingLocation) ...[
+          const SizedBox(height: 8),
           const LinearProgressIndicator(minHeight: 2),
+        ],
       ],
     );
   }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:movil_app/features/dashboard/presentation/pages/dashboard_page.dart';
 import 'package:movil_app/features/auth/presentation/pages/register_page.dart';
 import 'package:movil_app/features/auth/providers/auth_provider.dart';
+import 'package:movil_app/core/utils/ui_utils.dart';
 
 
 
@@ -43,10 +44,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
         }
       } else if (authState.error != null) {
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(authState.error!), backgroundColor: Colors.red),
-        );
+        UIUtils.showErrorSnackBar(context, authState.error!);
       }
     }
   }

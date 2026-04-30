@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:movil_app/core/providers/api_providers.dart';
+import 'package:movil_app/core/providers/api_providers.dart';
 import 'package:movil_app/data/models/user_model.dart';
+import 'package:movil_app/core/services/notification_service.dart';
 
 class AuthState {
   final UserModel? user;
@@ -21,12 +23,33 @@ class AuthState {
 class AuthNotifier extends StateNotifier<AuthState> {
   final ref;
 
-  AuthNotifier(this.ref) : super(AuthState());
+  AuthNotifier(this.ref) : super(AuthState()) {
+    checkAuth();
+  }
+
+  Future<void> checkAuth() async {
+    state = state.copyWith(isLoading: true, error: null);
+    try {
+      final user = await ref.read(authRepositoryProvider).getProfile();
+      if (user != null) {
+        await NotificationService().updateTokenOnServer();
+        state = state.copyWith(user: user, isLoading: false);
+      } else {
+        state = state.copyWith(isLoading: false);
+      }
+    } catch (e) {
+      state = state.copyWith(isLoading: false);
+    }
+  }
 
   Future<void> login(String email, String password) async {
     state = state.copyWith(isLoading: true, error: null);
     try {
       final user = await ref.read(authRepositoryProvider).login(email, password);
+      
+      // Actualizar el token FCM en el servidor una vez autenticado
+      await NotificationService().updateTokenOnServer();
+      
       state = state.copyWith(user: user, isLoading: false);
     } catch (e) {
       state = state.copyWith(isLoading: false, error: 'Error al iniciar sesión: ${e.toString()}');

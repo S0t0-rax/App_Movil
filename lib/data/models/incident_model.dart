@@ -12,6 +12,8 @@ class IncidentModel {
   final DateTime? scheduledAt;
   final DateTime? startedAt;
   final DateTime? finishedAt;
+  final double? latitude;
+  final double? longitude;
 
   IncidentModel({
     required this.id,
@@ -27,6 +29,8 @@ class IncidentModel {
     this.scheduledAt,
     this.startedAt,
     this.finishedAt,
+    this.latitude,
+    this.longitude,
   });
 
   factory IncidentModel.fromJson(Map<String, dynamic> json) {
@@ -44,15 +48,17 @@ class IncidentModel {
       scheduledAt: json['scheduled_at'] != null ? DateTime.parse(json['scheduled_at']) : null,
       startedAt: json['started_at'] != null ? DateTime.parse(json['started_at']) : null,
       finishedAt: json['finished_at'] != null ? DateTime.parse(json['finished_at']) : null,
+      latitude: json['latitude']?.toDouble(),
+      longitude: json['longitude']?.toDouble(),
     );
   }
 
   String get statusText {
     switch (status) {
-      case 'open': return 'Abierto';
-      case 'assigned': return 'Asignado';
+      case 'open': return 'Buscando Taller';
+      case 'assigned': return 'Esperando al Mecánico';
       case 'in_progress': return 'En Reparación';
-      case 'resolved': return 'Resuelto';
+      case 'resolved': return 'Finalizado';
       case 'cancelled': return 'Cancelado';
       case 'rejected': return 'Rechazado';
       default: return status;
@@ -64,8 +70,9 @@ class IncidentModel {
       case 'pending': return 'Esperando mecánico...';
       case 'on_the_way': return 'Mecánico en camino';
       case 'arrived': return 'Mecánico llegó al lugar';
+      case 'in_workshop': return 'Atención en Taller';
       case 'delayed': return 'Mecánico retrasado';
-      default: return 'Buscando mecánico...';
+      default: return 'Mecánico Asignado';
     }
   }
 }

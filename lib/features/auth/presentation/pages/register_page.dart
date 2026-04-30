@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:movil_app/features/auth/providers/auth_provider.dart';
+import 'package:movil_app/core/utils/ui_utils.dart';
 
 class RegisterPage extends ConsumerStatefulWidget {
   const RegisterPage({super.key});
@@ -36,17 +37,13 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
             );
         
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Registro exitoso. Por favor, inicia sesión.'),
-              backgroundColor: Colors.green,
-            ),
-          );
+          UIUtils.showSuccessSnackBar(context, 'Registro exitoso. Por favor, inicia sesión.');
           Navigator.pop(context); // Volver al login
         }
       } catch (e) {
-        // El error ya se gestiona en el provider y se muestra vía authState.error si es necesario
-        // pero aquí podemos capturar errores específicos de la navegación si hiciera falta.
+        if (mounted) {
+          UIUtils.showErrorSnackBar(context, e);
+        }
       }
     }
   }
@@ -133,16 +130,6 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                     validator: (v) => v == null || v.length < 8 ? 'Mínimo 8 caracteres' : null,
                   ),
                   const SizedBox(height: 32),
-
-                  if (authState.error != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      child: Text(
-                        authState.error!,
-                        style: const TextStyle(color: Colors.redAccent, fontSize: 13),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
 
                   ElevatedButton(
                     onPressed: authState.isLoading ? null : _handleRegister,
