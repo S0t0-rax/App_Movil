@@ -1,7 +1,7 @@
 class ApiConstants {
   // URL del backend desplegado en Railway (producción).
   // Antes: IP local usada para pruebas en red local.
-  static const String baseUrl = 'https://backend-production-a940.up.railway.app';
+  static const String baseUrl = 'https://web-production-599cc.up.railway.app';
   
   static const String login = '/api/v1/auth/login';
   static const String register = '/api/v1/auth/register';
